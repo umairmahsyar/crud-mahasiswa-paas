@@ -17,6 +17,25 @@ const pool = mysql.createPool({
     ssl: { rejectUnauthorized: false }
 });
 
+// Otomatis membuat tabel mahasiswa jika belum ada
+async function initDB() {
+    try {
+        await pool.query(`
+            CREATE TABLE IF NOT EXISTS mahasiswa (
+                nim VARCHAR(20) PRIMARY KEY,
+                nama VARCHAR(100) NOT NULL,
+                semester INT NOT NULL,
+                program_studi VARCHAR(100) NOT NULL,
+                gmail VARCHAR(100) NOT NULL
+            )
+        `);
+        console.log('Tabel mahasiswa siap digunakan');
+    } catch (err) {
+        console.error('Gagal inisialisasi tabel:', err.message);
+    }
+}
+initDB();
+
 // READ
 app.get('/api/mahasiswa', async (req, res) => {
     try {
