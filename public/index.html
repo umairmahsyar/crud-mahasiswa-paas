@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CRUD Mahasiswa - PaaS</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+<div class="container py-4">
+    <h3 class="mb-4">Manajemen Data Mahasiswa (PaaS)</h3>
+
+    <div class="card mb-4 shadow-sm">
+        <div class="card-body">
+            <form id="formMahasiswa">
+                <input type="hidden" id="editMode" value="false">
+                <div class="row g-2">
+                    <div class="col-md-2"><input type="text" id="nim" class="form-control" placeholder="NIM" required></div>
+                    <div class="col-md-3"><input type="text" id="nama" class="form-control" placeholder="Nama Lengkap" required></div>
+                    <div class="col-md-2"><input type="number" id="semester" class="form-control" placeholder="Semester" required></div>
+                    <div class="col-md-3"><input type="text" id="program_studi" class="form-control" placeholder="Program Studi" required></div>
+                    <div class="col-md-2"><input type="email" id="gmail" class="form-control" placeholder="Gmail" required></div>
+                </div>
+                <div class="mt-3">
+                    <button type="submit" class="btn btn-primary btn-sm" id="btnSimpan">Simpan</button>
+                    <button type="button" class="btn btn-secondary btn-sm d-none" id="btnBatal" onclick="resetForm()">Batal</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <table class="table table-bordered table-striped bg-white shadow-sm">
+        <thead class="table-dark">
+            <tr>
+                <th>NIM</th>
+                <th>Nama</th>
+                <th>Semester</th>
+                <th>Program Studi</th>
+                <th>Gmail</th>
+                <th>Aksi</th>
+            </tr>
+        </thead>
+        <tbody id="tabelBody"></tbody>
+    </table>
+</div>
+
+<script>
+    const apiUrl = '/api/mahasiswa';
+
+    async function loadData() {
+        const res = await fetch(apiUrl);
+        const data = await res.json();
+        const tbody = document.getElementById('tabelBody');
+        tbody.innerHTML = '';
+        data.forEach(m => {
+            tbody.innerHTML += `
+                <tr>
+                    <td>${m.nim}</td>
+                    <td>${m.nama}</td>
+                    <td>${m.semester}</td>
+                    <td>${m.program_studi}</td>
+                    <td>${m.gmail}</td>
+                    <td>
+                        <button class="btn btn-warning btn-sm" onclick='editData(${JSON.stringify(m)})'>Edit</button>
+                        <button class="btn btn-danger btn-sm" onclick="hapusData('${m.nim}')">Hapus</button>
+                    </td>
+                </tr>`;
+        });
+    }
+
+    document.getElementById('formMahasiswa').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const isEdit = document.getElementById('editMode').value === 'true';
+        const nim = document.getElementById('nim').value;
+        const payload = {
+            nim,
+            nama: document.getElementById('nama').value,
+            semester: document.getElementById('semester').value,
+            program_studi: document.getElementById('program_studi').value,
+            gmail: document.getElementById('gmail').value
+        };
+
+        await fetch(isEdit ? `${apiUrl}/${nim}` : apiUrl, {
+            method: isEdit ? 'PUT' : 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        resetForm();
+        loadData();
+    });
+
+    function editData(m) {
+        document.getElementById('editMode').value = 'true';
+        document.getElementById('nim').value = m.nim;
+        document.getElementById('nim').readOnly = true;
+        document.getElementById('nama').value = m.nama;
+        document.getElementById('semester').value = m.semester;
+        document.getElementById('program_studi').value = m.program_studi;
+        document.getElementById('gmail').value = m.gmail;
+        document.getElementById('btnSimpan').innerText = 'Update';
+        document.getElementById('btnBatal').classList.remove('d-none');
+    }
+
+    async function hapusData(nim) {
+        if (confirm('Hapus data ini?')) {
+            await fetch(`${apiUrl}/${nim}`, { method: 'DELETE' });
+            loadData();
+        }
+    }
+
+    function resetForm() {
+        document.getElementById('formMahasiswa').reset();
+        document.getElementById('editMode').value = 'false';
+        document.getElementById('nim').readOnly = false;
+        document.getElementById('btnSimpan').innerText = 'Simpan';
+        document.getElementById('btnBatal').classList.add('d-none');
+    }
+
+    loadData();
+</script>
+</body>
+</html>
