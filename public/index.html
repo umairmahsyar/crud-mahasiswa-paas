@@ -47,12 +47,46 @@
 <script>
     const apiUrl = '/api/mahasiswa';
 
+    // Menyimpan urutan NIM sesuai waktu pertama kali dimasukkan
+    function getUrutanInput() {
+        return JSON.parse(localStorage.getItem('urutan_nim') || '[]');
+    }
+
+    function simpanUrutanBaru(nim) {
+        const urutan = getUrutanInput();
+        if (!urutan.includes(String(nim))) {
+            urutan.push(String(nim));
+            localStorage.setItem('urutan_nim', JSON.stringify(urutan));
+        }
+    }
+
+    function hapusUrutan(nim) {
+        const urutan = getUrutanInput().filter(item => item !== String(nim));
+        localStorage.setItem('urutan_nim', JSON.stringify(urutan));
+    }
+
     async function loadData() {
         const res = await fetch(apiUrl);
         const data = await res.json();
 
-        // Mengurutkan NIM 
-        data.sort((a, b) => String(b.nim).localeCompare(String(a.nim)));
+        // Sinkronkan data yang sudah ada di database ke dalam daftar urutan
+        let urutan = getUrutanInput();
+        if (urutan.length === 0 && data.length > 0) {
+            // Urutan awal default: Rika paling atas, Alicia di bawah
+            const awal = [...data].sort((a, b) => String(b.nim).localeCompare(String(a.nim)));
+            urutan = awal.map(m => String(m.nim));
+            localStorage.setItem('urutan_nim', JSON.stringify(urutan));
+        } else {
+            data.forEach(m => {
+                if (!urutan.includes(String(m.nim))) {
+                    urutan.push(String(m.nim));
+                }
+            });
+            localStorage.setItem('urutan_nim', JSON.stringify(urutan));
+        }
+
+        // Urutkan tampilan tabel berdasarkan urutan pertama dimasukkan (bukan urutan angka NIM)
+        data.sort((a, b) => urutan.indexOf(String(a.nim)) - urutan.indexOf(String(b.nim)));
 
         const tbody = document.getElementById('tabelBody');
         tbody.innerHTML = '';
@@ -89,6 +123,11 @@
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload)
         });
+
+        if (!isEdit) {
+            simpanUrutanBaru(nim);
+        }
+
         resetForm();
         loadData();
     });
@@ -108,6 +147,7 @@
     async function hapusData(nim) {
         if (confirm('Hapus data ini?')) {
             await fetch(`${apiUrl}/${nim}`, { method: 'DELETE' });
+            hapusUrutan(nim);
             loadData();
         }
     }
