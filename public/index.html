@@ -50,6 +50,10 @@
     async function loadData() {
         const res = await fetch(apiUrl);
         const data = await res.json();
+
+        // Mengurutkan NIM dari terbesar ke terkecil (rika paling atas, alicia di bawah)
+        data.sort((a, b) => String(b.nim).localeCompare(String(a.nim)));
+
         const tbody = document.getElementById('tabelBody');
         tbody.innerHTML = '';
         data.forEach(m => {
@@ -119,4 +123,4 @@
     loadData();
 </script>
 </body>
-</html>
+</html>v
